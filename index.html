@@ -86,13 +86,38 @@
       color: #dc2626;
       border: 1px solid #dc2626;
     }
-    #preview {
-      width: 100%;
-      max-height: 230px;
-      object-fit: cover;
-      border-radius: 10px;
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
       margin-bottom: 12px;
-      display: none;
+    }
+    .preview-item {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+    }
+    .preview-item img {
+      width: 100%;
+      height: 85px;
+      object-fit: cover;
+      display: block;
+    }
+    .preview-remove {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      background: rgba(220, 38, 38, 0.9);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      font-size: 12px;
+      cursor: pointer;
+      line-height: 1;
     }
     .section-title {
       font-size: 17px;
@@ -115,13 +140,17 @@
       gap: 10px;
     }
     .client-item:last-child { border-bottom: none; }
-    .client-thumb {
-      width: 60px;
-      height: 60px;
-      object-fit: cover;
-      border-radius: 8px;
-      background: #e2e8f0;
+    .client-thumbs {
+      display: flex;
+      gap: 4px;
       flex-shrink: 0;
+    }
+    .client-thumb {
+      width: 46px;
+      height: 46px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #e2e8f0;
     }
     .client-info { flex: 1; font-size: 13px; line-height: 1.55; }
     .badge {
@@ -154,7 +183,7 @@
     <div class="section-title">شرح سريع للاستخدام</div>
     <ol>
       <li>اكتب البيانات واختر الشرط (التاريخ تلقائي والمنطقة ثابتة <strong>Upper Egypt</strong>).</li>
-      <li>اضغط <strong>تصوير</strong> ثم <strong>حفظ العميل</strong>.</li>
+      <li>اضغط <strong>تصوير</strong> لإضافة حتى <strong>3 صور كحد أقصى</strong> ثم <strong>حفظ العميل</strong>.</li>
       <li>في نهاية اليوم اضغط <strong>تجهيز الملف PowerPoint</strong> لتحميل الشرائح مباشرةً بدون غلاف.</li>
       <li>لبدء يوم جديد اضغط <strong>يوم جديد (مسح الكل)</strong>.</li>
     </ol>
@@ -193,12 +222,12 @@
       <option value="الشرط الثالث: مساحة >70% & عرض مشترك">الشرط الثالث: مساحة &gt;70% &amp; عرض مشترك</option>
     </select>
 
-    <!-- التقاط الصورة -->
-    <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" />
+    <!-- التقاط حتى 3 صور -->
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" multiple style="display:none;" />
     <button type="button" class="btn btn-photo" onclick="document.getElementById('cameraInput').click()">
-      📷 تصوير
+      📷 تصوير (حد أقصى 3 صور)
     </button>
-    <img id="preview" alt="معاينة الصورة" />
+    <div id="previewGrid" class="preview-grid" style="display:none;"></div>
 
     <button type="button" class="btn btn-primary" onclick="saveClient()">
       💾 حفظ العميل
@@ -225,38 +254,82 @@
 
 <script>
   const FIXED_AREA = 'Upper Egypt';
-  const STORAGE_KEY = 'merch_contest_clients_v2';
+  const MAX_IMAGES = 3;
+  const STORAGE_KEY = 'merch_contest_clients_v3';
   let clients = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-  let currentImage = null;
+  let currentImages = [];
 
   function setTodayDate() {
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('visitDate').value = today;
   }
 
-  document.getElementById('cameraInput').addEventListener('change', function(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(event) {
-      const img = new Image();
-      img.onload = function() {
-        const canvas = document.createElement('canvas');
-        const maxW = 1100;
-        const scale = img.width > maxW ? maxW / img.width : 1;
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        currentImage = canvas.toDataURL('image/jpeg', 0.82);
-        const preview = document.getElementById('preview');
-        preview.src = currentImage;
-        preview.style.display = 'block';
+  function compressImage(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 1100;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.src = event.target.result;
       };
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  document.getElementById('cameraInput').addEventListener('change', async function(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+
+    const remaining = MAX_IMAGES - currentImages.length;
+    if (remaining <= 0) {
+      alert('الحد الأقصى 3 صور لكل عميل.');
+      e.target.value = '';
+      return;
+    }
+
+    const selected = files.slice(0, remaining);
+    if (files.length > remaining) {
+      alert(`تمت إضافة ${remaining} صور فقط لأن الحد الأقصى 3 صور.`);
+    }
+
+    for (const file of selected) {
+      const dataUrl = await compressImage(file);
+      currentImages.push(dataUrl);
+    }
+
+    e.target.value = '';
+    renderPreview();
   });
+
+  function removePreviewImage(index) {
+    currentImages.splice(index, 1);
+    renderPreview();
+  }
+
+  function renderPreview() {
+    const grid = document.getElementById('previewGrid');
+    if (!currentImages.length) {
+      grid.style.display = 'none';
+      grid.innerHTML = '';
+      return;
+    }
+    grid.style.display = 'grid';
+    grid.innerHTML = currentImages.map((src, i) => `
+      <div class="preview-item">
+        <img src="${src}" alt="صورة ${i + 1}" />
+        <button type="button" class="preview-remove" onclick="removePreviewImage(${i})">×</button>
+      </div>
+    `).join('');
+  }
 
   function saveClient() {
     const coordinator = document.getElementById('coordinator').value.trim();
@@ -268,7 +341,7 @@
     const gov = document.getElementById('gov').value.trim();
     const condition = document.getElementById('condition').value;
 
-    if (!clientName && !internalCode && !currentImage) {
+    if (!clientName && !internalCode && !currentImages.length) {
       alert('من فضلك أدخل بيانات العميل أو التقط صورة أولاً.');
       return;
     }
@@ -282,20 +355,19 @@
       area,
       gov,
       condition,
-      image: currentImage
+      images: currentImages.slice(0, MAX_IMAGES)
     });
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
 
-    // تفريغ حقول العميل مع الإبقاء على المنسق والمشرف والتاريخ والمنطقة الثابتة
     document.getElementById('internalCode').value = '';
     document.getElementById('clientName').value = '';
     document.getElementById('area').value = FIXED_AREA;
     document.getElementById('gov').value = '';
     document.getElementById('condition').value = '';
     document.getElementById('cameraInput').value = '';
-    document.getElementById('preview').style.display = 'none';
-    currentImage = null;
+    currentImages = [];
+    renderPreview();
 
     renderClients();
   }
@@ -327,19 +399,24 @@
     }
 
     listEl.className = '';
-    listEl.innerHTML = clients.map((c, i) => `
-      <div class="client-item">
-        ${c.image ? `<img src="${c.image}" class="client-thumb" />` : `<div class="client-thumb"></div>`}
-        <div class="client-info">
-          <div><strong>العميل:</strong> ${c.clientName || '-'} | <strong>كود:</strong> ${c.internalCode || '-'}</div>
-          <div><strong>المنطقة:</strong> ${FIXED_AREA} | <strong>المحافظة:</strong> ${c.gov || '-'}</div>
-          <div><strong>المنسق:</strong> ${c.coordinator || '-'} | <strong>المشرف:</strong> ${c.supervisor || '-'}</div>
-          <div><strong>التاريخ:</strong> ${c.visitDate || '-'}</div>
-          ${c.condition ? `<span class="badge">${c.condition}</span>` : ''}
+    listEl.innerHTML = clients.map((c, i) => {
+      const imgs = c.images || (c.image ? [c.image] : []);
+      return `
+        <div class="client-item">
+          <div class="client-thumbs">
+            ${imgs.map(src => `<img src="${src}" class="client-thumb" />`).join('')}
+          </div>
+          <div class="client-info">
+            <div><strong>العميل:</strong> ${c.clientName || '-'} | <strong>كود:</strong> ${c.internalCode || '-'}</div>
+            <div><strong>المنطقة:</strong> ${FIXED_AREA} | <strong>المحافظة:</strong> ${c.gov || '-'}</div>
+            <div><strong>المنسق:</strong> ${c.coordinator || '-'} | <strong>المشرف:</strong> ${c.supervisor || '-'}</div>
+            <div><strong>التاريخ:</strong> ${c.visitDate || '-'} (${imgs.length}/3 صور)</div>
+            ${c.condition ? `<span class="badge">${c.condition}</span>` : ''}
+          </div>
+          <button class="btn-delete" onclick="deleteClient(${i})">حذف</button>
         </div>
-        <button class="btn-delete" onclick="deleteClient(${i})">حذف</button>
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 
   function exportPPTX() {
@@ -350,15 +427,19 @@
 
     const pptx = new PptxGenJS();
     pptx.layout = 'LAYOUT_16x9'; // 13.333 x 7.5 إنش
+    const slideW = 13.333;
 
     // بدء الشرائح مباشرةً بأول عميل دون أي شريحة غلاف أو صورة أولى
     clients.forEach((c, idx) => {
       const slide = pptx.addSlide();
       slide.background = { color: 'F1F5F9' };
 
-      // 1) شريط صغير فوق الجدول لإظهار اسم العميل
+      // 1) شريط صغير فوق الجدول لإظهار اسم العميل (متمركز)
+      const tableW = 12.43;
+      const tableX = (slideW - tableW) / 2;
+
       slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.45, y: 0.22, w: 12.43, h: 0.42,
+        x: tableX, y: 0.22, w: tableW, h: 0.42,
         rectRadius: 0.05,
         fill: { color: '0F172A' }
       });
@@ -366,12 +447,12 @@
       slide.addText(
         `اسم العميل: ${c.clientName || '-'}`,
         {
-          x: 0.6, y: 0.25, w: 12.13, h: 0.36,
+          x: tableX + 0.15, y: 0.25, w: tableW - 0.3, h: 0.36,
           color: 'FFFFFF', fontSize: 13, bold: true, align: 'right', rtlMode: true
         }
       );
 
-      // 2) جدول البيانات من اليسار إلى اليمين: الإنترنال كود ← المنطقة ← المحافظة ← اسم المنسق ← اسم المشرف ← تاريخ اليوم
+      // 2) جدول البيانات في منتصف الشريحة (من اليسار إلى اليمين)
       const tableRows = [
         [
           { text: 'الإنترنال كود', options: { fill: { color: '1E4B7A' }, color: 'FFFFFF', bold: true, align: 'center', valign: 'middle' } },
@@ -392,9 +473,9 @@
       ];
 
       slide.addTable(tableRows, {
-        x: 0.45,
+        x: tableX,
         y: 0.72,
-        w: 12.43,
+        w: tableW,
         h: 1.05,
         colW: [1.85, 2.05, 1.95, 2.25, 2.25, 2.08],
         fontSize: 13,
@@ -402,12 +483,17 @@
         rtlMode: true
       });
 
-      // 3) شريط الشرط مباشرةً أسفل الجدول
+      // 3) مربع الشرط: العرض 9.65 × الارتفاع 0.56 (متمركز أسفل الجدول)
+      const condW = 9.65;
+      const condH = 0.56;
+      const condX = (slideW - condW) / 2;
+      const condY = 1.92;
+
       slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.45,
-        y: 1.92,
-        w: 12.43,
-        h: 0.56,
+        x: condX,
+        y: condY,
+        w: condW,
+        h: condH,
         rectRadius: 0.06,
         fill: { color: 'E0F2FE' },
         line: { color: '7DD3FC', pt: 1 }
@@ -416,10 +502,10 @@
       slide.addText(
         `الشرط: ${c.condition || 'غير محدد'}`,
         {
-          x: 0.6,
-          y: 1.96,
-          w: 12.13,
-          h: 0.48,
+          x: condX + 0.15,
+          y: condY + 0.04,
+          w: condW - 0.3,
+          h: condH - 0.08,
           color: '0369A1',
           fontSize: 15,
           bold: true,
@@ -429,51 +515,65 @@
         }
       );
 
-      // 4) صورة العميل (العرض 3.53 × الارتفاع 2.35) متمركزة في منتصف الشريحة
-      const imgW = 3.53;
-      const imgH = 2.35;
-      const imgX = (13.333 - imgW) / 2;
-      const imgY = 2.95;
+      // 4) حتى 3 صور كحد أقصى: العرض 3.48 × الارتفاع 2.82 مرتبة من اليمين إلى اليسار
+      const imgs = (c.images || (c.image ? [c.image] : [])).slice(0, MAX_IMAGES);
+      const imgW = 3.48;
+      const imgH = 2.82;
+      const gap = 0.35;
+      const totalGroupW = MAX_IMAGES * imgW + (MAX_IMAGES - 1) * gap; // 11.14 إنش
+      const startX = (slideW - totalGroupW) / 2;
+      const imgY = 3.15;
 
-      slide.addShape(pptx.ShapeType.roundRect, {
-        x: imgX - 0.12,
-        y: imgY - 0.12,
-        w: imgW + 0.24,
-        h: imgH + 0.24,
-        rectRadius: 0.08,
-        fill: { color: 'FFFFFF' },
-        line: { color: 'CBD5E1', pt: 1 }
-      });
+      // ترتيب المواضع من اليمين إلى اليسار (index 0 أقصى اليمين، index 1 الوسط، index 2 أقصى اليسار)
+      const positionsX = [
+        startX + 2 * (imgW + gap), // أقصى اليمين
+        startX + 1 * (imgW + gap), // المنتصف
+        startX + 0 * (imgW + gap)  // أقصى اليسار
+      ];
 
-      if (c.image) {
-        slide.addImage({
-          data: c.image,
-          x: imgX,
-          y: imgY,
-          w: imgW,
-          h: imgH,
-          sizing: { type: 'contain', w: imgW, h: imgH }
+      for (let i = 0; i < MAX_IMAGES; i++) {
+        const xPos = positionsX[i];
+
+        slide.addShape(pptx.ShapeType.roundRect, {
+          x: xPos - 0.06,
+          y: imgY - 0.06,
+          w: imgW + 0.12,
+          h: imgH + 0.12,
+          rectRadius: 0.06,
+          fill: { color: 'FFFFFF' },
+          line: { color: 'CBD5E1', pt: 0.75 }
         });
-      } else {
-        slide.addText('لا توجد صورة مرفقة', {
-          x: imgX,
-          y: imgY + 0.9,
-          w: imgW,
-          h: 0.5,
-          color: '64748B',
-          fontSize: 14,
-          align: 'center',
-          rtlMode: true
-        });
+
+        if (imgs[i]) {
+          slide.addImage({
+            data: imgs[i],
+            x: xPos,
+            y: imgY,
+            w: imgW,
+            h: imgH,
+            sizing: { type: 'contain', w: imgW, h: imgH }
+          });
+        } else {
+          slide.addText(`صورة ${i + 1} غير متاحة`, {
+            x: xPos,
+            y: imgY + (imgH / 2) - 0.2,
+            w: imgW,
+            h: 0.4,
+            color: '94A3B8',
+            fontSize: 12,
+            align: 'center',
+            rtlMode: true
+          });
+        }
       }
 
       // 5) فوتر صغير أسفل الشريحة يوضح رقمها
       slide.addText(
         `شريحة ${idx + 1} من ${clients.length}`,
         {
-          x: 0.45,
+          x: tableX,
           y: 7.02,
-          w: 12.43,
+          w: tableW,
           h: 0.32,
           color: '475569',
           fontSize: 11,
