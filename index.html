@@ -1,4 +1,433 @@
-function exportPPTX() {
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تسجيل زيارات المنسقين وتصدير PowerPoint</title>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background-color: #eef2f6;
+      color: #1e293b;
+      direction: rtl;
+    }
+    .container { max-width: 540px; margin: 0 auto; }
+    .card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .guide-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+    }
+    .guide-card ol {
+      margin: 0;
+      padding-right: 18px;
+      line-height: 1.8;
+      font-size: 14px;
+      color: #334155;
+    }
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 6px;
+      font-size: 14px;
+      color: #334155;
+    }
+    input[type="text"],
+    input[type="date"],
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      margin-bottom: 13px;
+      font-size: 15px;
+      background: #fff;
+      outline: none;
+    }
+    input[readonly] {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    input:focus, select:focus { border-color: #1e4b7a; }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .btn-photo {
+      background-color: #edf2f7;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+    }
+    .btn-primary {
+      background-color: #1e4b7a;
+      color: #ffffff;
+    }
+    .btn-danger-outline {
+      background-color: #ffffff;
+      color: #dc2626;
+      border: 1px solid #dc2626;
+    }
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .preview-item {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+    }
+    .preview-item img {
+      width: 100%;
+      height: 85px;
+      object-fit: cover;
+      display: block;
+    }
+    .preview-remove {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      background: rgba(220, 38, 38, 0.9);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      font-size: 12px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .section-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0 0 10px 0;
+      color: #0f172a;
+    }
+    .empty-text {
+      color: #64748b;
+      font-size: 14px;
+      text-align: center;
+      padding: 10px 0;
+    }
+    .client-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 10px 0;
+      gap: 10px;
+    }
+    .client-item:last-child { border-bottom: none; }
+    .client-thumbs {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .client-thumb {
+      width: 46px;
+      height: 46px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #e2e8f0;
+    }
+    .client-info { flex: 1; font-size: 13px; line-height: 1.55; }
+    .badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+    .btn-delete {
+      background: #fee2e2;
+      color: #dc2626;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- شرح مبسط -->
+  <div class="card guide-card">
+    <div class="section-title">شرح سريع للاستخدام</div>
+    <ol>
+      <li>اكتب البيانات واختر المشرف والشرط (التاريخ تلقائي والمنطقة ثابتة <strong>Upper Egypt</strong>).</li>
+      <li>اضغط <strong>تصوير</strong> لإضافة حتى <strong>3 صور كحد أقصى</strong> ثم <strong>حفظ العميل</strong>.</li>
+      <li>في نهاية اليوم اضغط <strong>تجهيز الملف PowerPoint</strong> لتحميل الشرائح مباشرةً بدون غلاف.</li>
+      <li>لبدء يوم جديد اضغط <strong>يوم جديد (مسح الكل)</strong>.</li>
+    </ol>
+  </div>
+
+  <!-- نموذج البيانات -->
+  <div class="card">
+    <div class="section-title">بيانات الزيارة والعميل</div>
+
+    <label for="coordinator">اسم المنسق</label>
+    <input type="text" id="coordinator" placeholder="أدخل اسم المنسق" />
+
+    <label for="supervisor">اسم المشرف</label>
+    <select id="supervisor">
+      <option value="">-- اختر المشرف --</option>
+      <option value="أحمد يحيي">أحمد يحيي</option>
+      <option value="وائل مرعي">وائل مرعي</option>
+      <option value="علاء الدين محمد">علاء الدين محمد</option>
+      <option value="محمد البدري">محمد البدري</option>
+      <option value="شريف فتحي">شريف فتحي</option>
+    </select>
+
+    <label for="visitDate">تاريخ اليوم (تلقائي)</label>
+    <input type="date" id="visitDate" />
+
+    <label for="internalCode">الإنترنال كود</label>
+    <input type="text" id="internalCode" placeholder="أدخل الإنترنال كود" />
+
+    <label for="clientName">اسم العميل</label>
+    <input type="text" id="clientName" placeholder="أدخل اسم العميل" />
+
+    <label for="area">المنطقة (ثابتة)</label>
+    <input type="text" id="area" value="Upper Egypt" readonly />
+
+    <label for="gov">المحافظة</label>
+    <input type="text" id="gov" placeholder="أدخل المحافظة" />
+
+    <label for="condition">اختيارات الشروط</label>
+    <select id="condition">
+      <option value="">-- اختر الشرط --</option>
+      <option value="الشرط الأول: فلور زيت">الشرط الأول: فلور زيت</option>
+      <option value="الشرط الثاني: فلور سمن">الشرط الثاني: فلور سمن</option>
+      <option value="الشرط الثالث: مساحة >70% & عرض مشترك">الشرط الثالث: مساحة &gt;70% &amp; عرض مشترك</option>
+    </select>
+
+    <!-- التقاط حتى 3 صور -->
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" multiple style="display:none;" />
+    <button type="button" class="btn btn-photo" onclick="document.getElementById('cameraInput').click()">
+      📷 تصوير (حد أقصى 3 صور)
+    </button>
+    <div id="previewGrid" class="preview-grid" style="display:none;"></div>
+
+    <button type="button" class="btn btn-primary" onclick="saveClient()">
+      💾 حفظ العميل
+    </button>
+  </div>
+
+  <!-- عدد العملاء المسجلين -->
+  <div class="card">
+    <div class="section-title">عدد العملاء المسجلين: <span id="clientCount">0</span></div>
+    <div id="clientsList" class="empty-text">لسه مفيش عملاء</div>
+  </div>
+
+  <!-- التصدير -->
+  <div class="card">
+    <div class="section-title">التصدير</div>
+    <button type="button" class="btn btn-primary" onclick="exportPPTX()">
+      📊 تجهيز الملف PowerPoint
+    </button>
+    <button type="button" class="btn btn-danger-outline" onclick="clearAll()">
+      🗑️ يوم جديد (مسح الكل)
+    </button>
+  </div>
+</div>
+
+<script>
+  const FIXED_AREA = 'Upper Egypt';
+  const MAX_IMAGES = 3;
+  const STORAGE_KEY = 'merch_contest_clients_v4';
+  let clients = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let currentImages = [];
+
+  function setTodayDate() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('visitDate').value = today;
+  }
+
+  function compressImage(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 1100;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  document.getElementById('cameraInput').addEventListener('change', async function(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+
+    const remaining = MAX_IMAGES - currentImages.length;
+    if (remaining <= 0) {
+      alert('الحد الأقصى 3 صور لكل عميل.');
+      e.target.value = '';
+      return;
+    }
+
+    const selected = files.slice(0, remaining);
+    if (files.length > remaining) {
+      alert(`تمت إضافة ${remaining} صور فقط لأن الحد الأقصى 3 صور.`);
+    }
+
+    for (const file of selected) {
+      const dataUrl = await compressImage(file);
+      currentImages.push(dataUrl);
+    }
+
+    e.target.value = '';
+    renderPreview();
+  });
+
+  function removePreviewImage(index) {
+    currentImages.splice(index, 1);
+    renderPreview();
+  }
+
+  function renderPreview() {
+    const grid = document.getElementById('previewGrid');
+    if (!currentImages.length) {
+      grid.style.display = 'none';
+      grid.innerHTML = '';
+      return;
+    }
+    grid.style.display = 'grid';
+    grid.innerHTML = currentImages.map((src, i) => `
+      <div class="preview-item">
+        <img src="${src}" alt="صورة ${i + 1}" />
+        <button type="button" class="preview-remove" onclick="removePreviewImage(${i})">×</button>
+      </div>
+    `).join('');
+  }
+
+  function saveClient() {
+    const coordinator = document.getElementById('coordinator').value.trim();
+    const supervisor = document.getElementById('supervisor').value;
+    const visitDate = document.getElementById('visitDate').value;
+    const internalCode = document.getElementById('internalCode').value.trim();
+    const clientName = document.getElementById('clientName').value.trim();
+    const area = FIXED_AREA;
+    const gov = document.getElementById('gov').value.trim();
+    const condition = document.getElementById('condition').value;
+
+    if (!clientName && !internalCode && !currentImages.length) {
+      alert('من فضلك أدخل بيانات العميل أو التقط صورة أولاً.');
+      return;
+    }
+
+    clients.push({
+      coordinator,
+      supervisor,
+      visitDate,
+      internalCode,
+      clientName,
+      area,
+      gov,
+      condition,
+      images: currentImages.slice(0, MAX_IMAGES)
+    });
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+
+    // تفريغ حقول العميل مع الإبقاء على المنسق والمشرف والتاريخ والمنطقة الثابتة
+    document.getElementById('internalCode').value = '';
+    document.getElementById('clientName').value = '';
+    document.getElementById('area').value = FIXED_AREA;
+    document.getElementById('gov').value = '';
+    document.getElementById('condition').value = '';
+    document.getElementById('cameraInput').value = '';
+    currentImages = [];
+    renderPreview();
+
+    renderClients();
+  }
+
+  function deleteClient(index) {
+    clients.splice(index, 1);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+    renderClients();
+  }
+
+  function clearAll() {
+    if (clients.length === 0) return;
+    if (confirm('هل أنت متأكد من مسح جميع العملاء والبدء في يوم جديد؟')) {
+      clients = [];
+      localStorage.removeItem(STORAGE_KEY);
+      renderClients();
+    }
+  }
+
+  function renderClients() {
+    const countEl = document.getElementById('clientCount');
+    const listEl = document.getElementById('clientsList');
+    countEl.textContent = clients.length;
+
+    if (clients.length === 0) {
+      listEl.className = 'empty-text';
+      listEl.innerHTML = 'لسه مفيش عملاء';
+      return;
+    }
+
+    listEl.className = '';
+    listEl.innerHTML = clients.map((c, i) => {
+      const imgs = c.images || (c.image ? [c.image] : []);
+      return `
+        <div class="client-item">
+          <div class="client-thumbs">
+            ${imgs.map(src => `<img src="${src}" class="client-thumb" />`).join('')}
+          </div>
+          <div class="client-info">
+            <div><strong>العميل:</strong> ${c.clientName || '-'} | <strong>كود:</strong> ${c.internalCode || '-'}</div>
+            <div><strong>المنطقة:</strong> ${FIXED_AREA} | <strong>المحافظة:</strong> ${c.gov || '-'}</div>
+            <div><strong>المنسق:</strong> ${c.coordinator || '-'} | <strong>المشرف:</strong> ${c.supervisor || '-'}</div>
+            <div><strong>التاريخ:</strong> ${c.visitDate || '-'} (${imgs.length}/3 صور)</div>
+            ${c.condition ? `<span class="badge">${c.condition}</span>` : ''}
+          </div>
+          <button class="btn-delete" onclick="deleteClient(${i})">حذف</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function exportPPTX() {
     if (clients.length === 0) {
       alert('لا يوجد عملاء لتصديرهم!');
       return;
@@ -8,13 +437,11 @@ function exportPPTX() {
     pptx.layout = 'LAYOUT_16x9'; // 13.333 x 7.5 إنش
     const slideW = 13.333;
 
-    // تجميع الصور حسب نفس العميل (بحد أقصى 3 صور في نفس الشريحة)
-    // ولو عايز تجميع تلقائي لصور نفس (الكود + التاريخ + المنسق) في شريحة واحدة، نحتفظ بكل عميل كما هو ونضمن 3 صور كحد أقصى في سلايده
+    // بدء الشرائح مباشرةً بأول عميل دون أي شريحة غلاف أو صورة أولى
     clients.forEach((c, idx) => {
       const slide = pptx.addSlide();
       slide.background = { color: 'F1F5F9' };
 
-      // هوامش متوازنة داخل عرض الشريحة 13.333 إنش
       const marginX = 0.45;
       const contentW = slideW - marginX * 2; // 12.433 إنش
 
@@ -44,8 +471,7 @@ function exportPPTX() {
         }
       );
 
-      // 2) جدول البيانات (من اليسار إلى اليمين) بمحاذاة دقيقة داخل الشريحة
-      // مجموع colW يساوي contentW تماماً (12.433) لتجنب أي إزاحة
+      // 2) جدول البيانات في منتصف الشريحة (من اليسار إلى اليمين)
       const colWidths = [1.85, 2.05, 1.95, 2.25, 2.233, 2.10];
 
       const tableRows = [
@@ -113,11 +539,10 @@ function exportPPTX() {
       const imgW = 3.48;
       const imgH = 2.82;
       const gap = 0.35;
-      const totalGroupW = MAX_IMAGES * imgW + (MAX_IMAGES - 1) * gap; // 11.14 إنش
+      const totalGroupW = MAX_IMAGES * imgW + (MAX_IMAGES - 1) * gap;
       const startX = (slideW - totalGroupW) / 2;
       const imgY = 2.85;
 
-      // index 0 أقصى اليمين، index 1 الوسط، index 2 أقصى اليسار
       const positionsX = [
         startX + 2 * (imgW + gap),
         startX + 1 * (imgW + gap),
@@ -178,17 +603,10 @@ function exportPPTX() {
     const datePart = (clients[0] && clients[0].visitDate) || new Date().toISOString().slice(0, 10);
     pptx.writeFile({ fileName: `Visits_${datePart}.pptx` });
   }
-        <label for="supervisor">اسم المشرف</label>
-    <select id="supervisor">
-      <option value="">-- اختر المشرف --</option>
-      <option value="أحمد يحيي">أحمد يحيي</option>
-      <option value="وائل مرعي">وائل مرعي</option>
-      <option value="علاء الدين محمد">علاء الدين محمد</option>
-      <option value="محمد البدري">محمد البدري</option>
-      <option value="شريف فتحي">شريف فتحي</option>
-    </select>
-        
-<button type="button" class="btn btn-photo" onclick="document.getElementById('cameraInput').click()">
-      📷 تصوير (حد أقصى 3 صور)
-    </button>
-    
+
+  setTodayDate();
+  renderClients();
+</script>
+
+</body>
+</html>
