@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>تسجيل العملاء وتصدير PowerPoint</title>
-  <!-- مكتبة إنشاء ملفات PowerPoint -->
+  <title>تسجيل زيارات المنسقين وتصدير PowerPoint</title>
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
@@ -15,7 +14,7 @@
       color: #1e293b;
       direction: rtl;
     }
-    .container { max-width: 480px; margin: 0 auto; }
+    .container { max-width: 520px; margin: 0 auto; }
     .card {
       background: #ffffff;
       border-radius: 14px;
@@ -25,21 +24,24 @@
     }
     label {
       display: block;
-      font-weight: 600;
+      font-weight: 700;
       margin-bottom: 6px;
-      font-size: 15px;
+      font-size: 14px;
       color: #334155;
     }
-    input[type="text"] {
+    input[type="text"],
+    input[type="date"],
+    select {
       width: 100%;
-      padding: 12px;
+      padding: 11px 12px;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 13px;
       font-size: 15px;
+      background: #fff;
       outline: none;
     }
-    input[type="text"]:focus { border-color: #1e4b7a; }
+    input:focus, select:focus { border-color: #1e4b7a; }
     .btn {
       width: 100%;
       padding: 13px;
@@ -70,18 +72,24 @@
     }
     #preview {
       width: 100%;
-      max-height: 220px;
+      max-height: 230px;
       object-fit: cover;
       border-radius: 10px;
       margin-bottom: 12px;
       display: none;
     }
     .section-title {
-      font-size: 18px;
-      font-weight: 700;
+      font-size: 17px;
+      font-weight: 800;
       margin: 0 0 10px 0;
+      color: #0f172a;
     }
-    .empty-text { color: #64748b; font-size: 14px; text-align: center; padding: 10px 0; }
+    .empty-text {
+      color: #64748b;
+      font-size: 14px;
+      text-align: center;
+      padding: 10px 0;
+    }
     .client-item {
       display: flex;
       align-items: center;
@@ -92,13 +100,24 @@
     }
     .client-item:last-child { border-bottom: none; }
     .client-thumb {
-      width: 56px;
-      height: 56px;
+      width: 60px;
+      height: 60px;
       object-fit: cover;
       border-radius: 8px;
       background: #e2e8f0;
+      flex-shrink: 0;
     }
-    .client-info { flex: 1; font-size: 14px; line-height: 1.5; }
+    .client-info { flex: 1; font-size: 13px; line-height: 1.55; }
+    .badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
     .btn-delete {
       background: #fee2e2;
       color: #dc2626;
@@ -107,22 +126,45 @@
       padding: 6px 10px;
       cursor: pointer;
       font-size: 13px;
+      font-weight: 700;
     }
   </style>
 </head>
 <body>
 
 <div class="container">
-  <!-- نموذج الإدخال -->
+  <!-- نموذج البيانات -->
   <div class="card">
+    <div class="section-title">بيانات الزيارة والعميل</div>
+
+    <label for="coordinator">اسم المنسق</label>
+    <input type="text" id="coordinator" placeholder="أدخل اسم المنسق" />
+
+    <label for="supervisor">اسم المشرف</label>
+    <input type="text" id="supervisor" placeholder="أدخل اسم المشرف" />
+
+    <label for="visitDate">تاريخ اليوم (تلقائي)</label>
+    <input type="date" id="visitDate" />
+
+    <label for="internalCode">الإنترنال كود</label>
+    <input type="text" id="internalCode" placeholder="أدخل الإنترنال كود" />
+
+    <label for="clientName">اسم العميل</label>
+    <input type="text" id="clientName" placeholder="أدخل اسم العميل" />
+
     <label for="area">المنطقة</label>
     <input type="text" id="area" placeholder="أدخل المنطقة" />
 
     <label for="gov">المحافظة</label>
     <input type="text" id="gov" placeholder="أدخل المحافظة" />
 
-    <label for="program">البرنامج</label>
-    <input type="text" id="program" placeholder="أدخل البرنامج" />
+    <label for="condition">اختيارات الشروط</label>
+    <select id="condition">
+      <option value="">-- اختر الشرط --</option>
+      <option value="الشرط الأول: فلور زيت">الشرط الأول: فلور زيت</option>
+      <option value="الشرط الثاني: فلور سمن">الشرط الثاني: فلور سمن</option>
+      <option value="الشرط الثالث: مساحة >70% & عرض مشترك">الشرط الثالث: مساحة &gt;70% &amp; عرض مشترك</option>
+    </select>
 
     <!-- التقاط الصورة -->
     <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" />
@@ -136,9 +178,9 @@
     </button>
   </div>
 
-  <!-- قائمة العملاء -->
+  <!-- عدد العملاء المسجلين -->
   <div class="card">
-    <div class="section-title">العملاء (<span id="clientCount">0</span>)</div>
+    <div class="section-title">عدد العملاء المسجلين: <span id="clientCount">0</span></div>
     <div id="clientsList" class="empty-text">لسه مفيش عملاء</div>
   </div>
 
@@ -146,7 +188,7 @@
   <div class="card">
     <div class="section-title">التصدير</div>
     <button type="button" class="btn btn-primary" onclick="exportPPTX()">
-      📊 تجهيز ملف PowerPoint
+      📊 تجهيز الملف PowerPoint
     </button>
     <button type="button" class="btn btn-danger-outline" onclick="clearAll()">
       🗑️ يوم جديد (مسح الكل)
@@ -155,10 +197,17 @@
 </div>
 
 <script>
-  let clients = JSON.parse(localStorage.getItem('merch_clients') || '[]');
+  const STORAGE_KEY = 'merch_contest_clients_v1';
+  let clients = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
   let currentImage = null;
 
-  // قراءة الصورة وضغطها قليلاً لتوفير المساحة
+  // ضبط تاريخ اليوم تلقائياً
+  function setTodayDate() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('visitDate').value = today;
+  }
+
+  // قراءة الصورة وضغطها لتخفيف حجم الملف
   document.getElementById('cameraInput').addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (!file) return;
@@ -167,13 +216,13 @@
       const img = new Image();
       img.onload = function() {
         const canvas = document.createElement('canvas');
-        const maxW = 1000;
+        const maxW = 1100;
         const scale = img.width > maxW ? maxW / img.width : 1;
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        currentImage = canvas.toDataURL('image/jpeg', 0.8);
+        currentImage = canvas.toDataURL('image/jpeg', 0.82);
         const preview = document.getElementById('preview');
         preview.src = currentImage;
         preview.style.display = 'block';
@@ -184,22 +233,40 @@
   });
 
   function saveClient() {
+    const coordinator = document.getElementById('coordinator').value.trim();
+    const supervisor = document.getElementById('supervisor').value.trim();
+    const visitDate = document.getElementById('visitDate').value;
+    const internalCode = document.getElementById('internalCode').value.trim();
+    const clientName = document.getElementById('clientName').value.trim();
     const area = document.getElementById('area').value.trim();
     const gov = document.getElementById('gov').value.trim();
-    const program = document.getElementById('program').value.trim();
+    const condition = document.getElementById('condition').value;
 
-    if (!area && !gov && !program && !currentImage) {
-      alert('من فضلك أدخل البيانات أو التقط صورة أولاً.');
+    if (!clientName && !internalCode && !currentImage) {
+      alert('من فضلك أدخل بيانات العميل أو التقط صورة أولاً.');
       return;
     }
 
-    clients.push({ area, gov, program, image: currentImage });
-    localStorage.setItem('merch_clients', JSON.stringify(clients));
+    clients.push({
+      coordinator,
+      supervisor,
+      visitDate,
+      internalCode,
+      clientName,
+      area,
+      gov,
+      condition,
+      image: currentImage
+    });
 
-    // تفريغ الحقول للعميل التالي
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+
+    // تفريغ حقول العميل مع الإبقاء على المنسق والمشرف والتاريخ لتسهيل الإدخال
+    document.getElementById('internalCode').value = '';
+    document.getElementById('clientName').value = '';
     document.getElementById('area').value = '';
     document.getElementById('gov').value = '';
-    document.getElementById('program').value = '';
+    document.getElementById('condition').value = '';
     document.getElementById('cameraInput').value = '';
     document.getElementById('preview').style.display = 'none';
     currentImage = null;
@@ -209,7 +276,7 @@
 
   function deleteClient(index) {
     clients.splice(index, 1);
-    localStorage.setItem('merch_clients', JSON.stringify(clients));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
     renderClients();
   }
 
@@ -217,7 +284,7 @@
     if (clients.length === 0) return;
     if (confirm('هل أنت متأكد من مسح جميع العملاء والبدء في يوم جديد؟')) {
       clients = [];
-      localStorage.removeItem('merch_clients');
+      localStorage.removeItem(STORAGE_KEY);
       renderClients();
     }
   }
@@ -238,9 +305,11 @@
       <div class="client-item">
         ${c.image ? `<img src="${c.image}" class="client-thumb" />` : `<div class="client-thumb"></div>`}
         <div class="client-info">
-          <div><strong>المنطقة:</strong> ${c.area || '-'}</div>
-          <div><strong>المحافظة:</strong> ${c.gov || '-'}</div>
-          <div><strong>البرنامج:</strong> ${c.program || '-'}</div>
+          <div><strong>العميل:</strong> ${c.clientName || '-'} | <strong>كود:</strong> ${c.internalCode || '-'}</div>
+          <div><strong>المنطقة:</strong> ${c.area || '-'} | <strong>المحافظة:</strong> ${c.gov || '-'}</div>
+          <div><strong>المنسق:</strong> ${c.coordinator || '-'} | <strong>المشرف:</strong> ${c.supervisor || '-'}</div>
+          <div><strong>التاريخ:</strong> ${c.visitDate || '-'}</div>
+          ${c.condition ? `<span class="badge">${c.condition}</span>` : ''}
         </div>
         <button class="btn-delete" onclick="deleteClient(${i})">حذف</button>
       </div>
@@ -256,44 +325,61 @@
     const pptx = new PptxGenJS();
     pptx.layout = 'LAYOUT_16x9';
 
-    // بدء الشرائح مباشرةً ببيانات العملاء دون أي صورة غلاف أو شريحة أولى
+    // بدء الشرائح مباشرةً بأول عميل دون أي شريحة غلاف أو صورة أولى
     clients.forEach((c) => {
       const slide = pptx.addSlide();
 
-      // شريط العنوان/البيانات أعلى الشريحة
+      // شريط علوي للبيانات الأساسية
       slide.addShape(pptx.ShapeType.rect, {
-        x: 0.3, y: 0.25, w: 9.4, h: 1.0,
-        fill: { color: '1E4B7A' },
-        rectRadius: 0.1
+        x: 0.3, y: 0.25, w: 12.73, h: 1.15,
+        fill: { color: '1E4B7A' }
       });
 
       slide.addText(
-        `المنطقة: ${c.area || '-'}   |   المحافظة: ${c.gov || '-'}   |   البرنامج: ${c.program || '-'}`,
+        `العميل: ${c.clientName || '-'}   |   كود: ${c.internalCode || '-'}   |   التاريخ: ${c.visitDate || '-'}`,
         {
-          x: 0.5, y: 0.35, w: 9.0, h: 0.8,
-          color: 'FFFFFF',
-          fontSize: 18,
-          bold: true,
-          align: 'center',
-          valign: 'middle',
-          rtlMode: true
+          x: 0.5, y: 0.32, w: 12.3, h: 0.48,
+          color: 'FFFFFF', fontSize: 18, bold: true, align: 'right', rtlMode: true
         }
       );
 
-      // إضافة صورة العميل إن وجدت
+      slide.addText(
+        `المنسق: ${c.coordinator || '-'}   |   المشرف: ${c.supervisor || '-'}   |   المنطقة: ${c.area || '-'}   |   المحافظة: ${c.gov || '-'}`,
+        {
+          x: 0.5, y: 0.82, w: 12.3, h: 0.45,
+          color: 'E2E8F0', fontSize: 15, align: 'right', rtlMode: true
+        }
+      );
+
+      // شريط الشرط المختار
+      slide.addShape(pptx.ShapeType.rect, {
+        x: 0.3, y: 1.52, w: 12.73, h: 0.55,
+        fill: { color: 'E0F2FE' }
+      });
+
+      slide.addText(
+        `الشرط: ${c.condition || 'غير محدد'}`,
+        {
+          x: 0.5, y: 1.56, w: 12.3, h: 0.45,
+          color: '0369A1', fontSize: 16, bold: true, align: 'center', rtlMode: true
+        }
+      );
+
+      // صورة العميل
       if (c.image) {
         slide.addImage({
           data: c.image,
-          x: 1.5, y: 1.45, w: 7.0, h: 3.9,
-          sizing: { type: 'contain', w: 7.0, h: 3.9 }
+          x: 2.1, y: 2.2, w: 9.1, h: 4.95,
+          sizing: { type: 'contain', w: 9.1, h: 4.95 }
         });
       }
     });
 
     const today = new Date().toISOString().slice(0, 10);
-    pptx.writeFile({ fileName: `Clients_${today}.pptx` });
+    pptx.writeFile({ fileName: `Visits_${today}.pptx` });
   }
 
+  setTodayDate();
   renderClients();
 </script>
 
