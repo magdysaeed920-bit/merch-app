@@ -182,7 +182,7 @@
   <div class="card guide-card">
     <div class="section-title">شرح سريع للاستخدام</div>
     <ol>
-      <li>اكتب البيانات واختر الشرط (التاريخ تلقائي والمنطقة ثابتة <strong>Upper Egypt</strong>).</li>
+      <li>اكتب البيانات واختر المشرف والشرط (التاريخ تلقائي والمنطقة ثابتة <strong>Upper Egypt</strong>).</li>
       <li>اضغط <strong>تصوير</strong> لإضافة حتى <strong>3 صور كحد أقصى</strong> ثم <strong>حفظ العميل</strong>.</li>
       <li>في نهاية اليوم اضغط <strong>تجهيز الملف PowerPoint</strong> لتحميل الشرائح مباشرةً بدون غلاف.</li>
       <li>لبدء يوم جديد اضغط <strong>يوم جديد (مسح الكل)</strong>.</li>
@@ -197,7 +197,14 @@
     <input type="text" id="coordinator" placeholder="أدخل اسم المنسق" />
 
     <label for="supervisor">اسم المشرف</label>
-    <input type="text" id="supervisor" placeholder="أدخل اسم المشرف" />
+    <select id="supervisor">
+      <option value="">-- اختر المشرف --</option>
+      <option value="أحمد يحيي">أحمد يحيي</option>
+      <option value="وائل مرعي">وائل مرعي</option>
+      <option value="علاء الدين محمد">علاء الدين محمد</option>
+      <option value="محمد البدري">محمد البدري</option>
+      <option value="شريف فتحي">شريف فتحي</option>
+    </select>
 
     <label for="visitDate">تاريخ اليوم (تلقائي)</label>
     <input type="date" id="visitDate" />
@@ -255,7 +262,7 @@
 <script>
   const FIXED_AREA = 'Upper Egypt';
   const MAX_IMAGES = 3;
-  const STORAGE_KEY = 'merch_contest_clients_v3';
+  const STORAGE_KEY = 'merch_contest_clients_v4';
   let clients = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
   let currentImages = [];
 
@@ -333,7 +340,7 @@
 
   function saveClient() {
     const coordinator = document.getElementById('coordinator').value.trim();
-    const supervisor = document.getElementById('supervisor').value.trim();
+    const supervisor = document.getElementById('supervisor').value;
     const visitDate = document.getElementById('visitDate').value;
     const internalCode = document.getElementById('internalCode').value.trim();
     const clientName = document.getElementById('clientName').value.trim();
@@ -360,6 +367,7 @@
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
 
+    // تفريغ حقول العميل مع الإبقاء على المنسق والمشرف والتاريخ والمنطقة الثابتة
     document.getElementById('internalCode').value = '';
     document.getElementById('clientName').value = '';
     document.getElementById('area').value = FIXED_AREA;
@@ -434,162 +442,42 @@
       const slide = pptx.addSlide();
       slide.background = { color: 'F1F5F9' };
 
-      // 1) شريط صغير فوق الجدول لإظهار اسم العميل (متمركز)
-      const tableW = 12.43;
-      const tableX = (slideW - tableW) / 2;
+      const marginX = 0.45;
+      const contentW = slideW - marginX * 2; // 12.433 إنش
 
+      // 1) شريط اسم العميل متطابق تماماً مع محاذاة الجدول
       slide.addShape(pptx.ShapeType.roundRect, {
-        x: tableX, y: 0.22, w: tableW, h: 0.42,
+        x: marginX,
+        y: 0.22,
+        w: contentW,
+        h: 0.42,
         rectRadius: 0.05,
-        fill: { color: '0F172A' }
+        fill: { color: '0F172A' },
+        line: { color: '0F172A' }
       });
 
       slide.addText(
         `اسم العميل: ${c.clientName || '-'}`,
         {
-          x: tableX + 0.15, y: 0.25, w: tableW - 0.3, h: 0.36,
-          color: 'FFFFFF', fontSize: 13, bold: true, align: 'right', rtlMode: true
+          x: marginX + 0.15,
+          y: 0.25,
+          w: contentW - 0.3,
+          h: 0.36,
+          color: 'FFFFFF',
+          fontSize: 13,
+          bold: true,
+          align: 'right',
+          valign: 'middle'
         }
       );
 
       // 2) جدول البيانات في منتصف الشريحة (من اليسار إلى اليمين)
+      const colWidths = [1.85, 2.05, 1.95, 2.25, 2.233, 2.10];
+
       const tableRows = [
         [
           { text: 'الإنترنال كود', options: { fill: { color: '1E4B7A' }, color: 'FFFFFF', bold: true, align: 'center', valign: 'middle' } },
           { text: 'المنطقة', options: { fill: { color: '1E4B7A' }, color: 'FFFFFF', bold: true, align: 'center', valign: 'middle' } },
           { text: 'المحافظة', options: { fill: { color: '1E4B7A' }, color: 'FFFFFF', bold: true, align: 'center', valign: 'middle' } },
           { text: 'اسم المنسق', options: { fill: { color: '1E4B7A' }, color: 'FFFFFF', bold: true, align: 'center', valign: 'middle' } },
-          { text: 'اسم المشرف', options: { fill: { color: '1E4B7A' }, color: 'FFFFFF', bold: true, align: 'center', valign: 'middle' } },
-          { text: 'تاريخ اليوم', options: { fill: { color: '1E4B7A' }, color: 'FFFFFF', bold: true, align: 'center', valign: 'middle' } }
-        ],
-        [
-          { text: c.internalCode || '-', options: { fill: { color: 'FFFFFF' }, color: '0F172A', bold: true, align: 'center', valign: 'middle' } },
-          { text: FIXED_AREA, options: { fill: { color: 'FFFFFF' }, color: '0F172A', bold: true, align: 'center', valign: 'middle' } },
-          { text: c.gov || '-', options: { fill: { color: 'FFFFFF' }, color: '0F172A', align: 'center', valign: 'middle' } },
-          { text: c.coordinator || '-', options: { fill: { color: 'FFFFFF' }, color: '0F172A', align: 'center', valign: 'middle' } },
-          { text: c.supervisor || '-', options: { fill: { color: 'FFFFFF' }, color: '0F172A', align: 'center', valign: 'middle' } },
-          { text: c.visitDate || '-', options: { fill: { color: 'FFFFFF' }, color: '0F172A', align: 'center', valign: 'middle' } }
-        ]
-      ];
-
-      slide.addTable(tableRows, {
-        x: tableX,
-        y: 0.72,
-        w: tableW,
-        h: 1.05,
-        colW: [1.85, 2.05, 1.95, 2.25, 2.25, 2.08],
-        fontSize: 13,
-        border: { type: 'solid', pt: 0.75, color: 'CBD5E1' },
-        rtlMode: true
-      });
-
-      // 3) مربع الشرط: العرض 9.65 × الارتفاع 0.56 (متمركز أسفل الجدول)
-      const condW = 9.65;
-      const condH = 0.56;
-      const condX = (slideW - condW) / 2;
-      const condY = 1.92;
-
-      slide.addShape(pptx.ShapeType.roundRect, {
-        x: condX,
-        y: condY,
-        w: condW,
-        h: condH,
-        rectRadius: 0.06,
-        fill: { color: 'E0F2FE' },
-        line: { color: '7DD3FC', pt: 1 }
-      });
-
-      slide.addText(
-        `الشرط: ${c.condition || 'غير محدد'}`,
-        {
-          x: condX + 0.15,
-          y: condY + 0.04,
-          w: condW - 0.3,
-          h: condH - 0.08,
-          color: '0369A1',
-          fontSize: 15,
-          bold: true,
-          align: 'center',
-          valign: 'middle',
-          rtlMode: true
-        }
-      );
-
-      // 4) حتى 3 صور كحد أقصى: العرض 3.48 × الارتفاع 2.82 مرتبة من اليمين إلى اليسار
-      const imgs = (c.images || (c.image ? [c.image] : [])).slice(0, MAX_IMAGES);
-      const imgW = 3.48;
-      const imgH = 2.82;
-      const gap = 0.35;
-      const totalGroupW = MAX_IMAGES * imgW + (MAX_IMAGES - 1) * gap; // 11.14 إنش
-      const startX = (slideW - totalGroupW) / 2;
-      const imgY = 3.15;
-
-      // ترتيب المواضع من اليمين إلى اليسار (index 0 أقصى اليمين، index 1 الوسط، index 2 أقصى اليسار)
-      const positionsX = [
-        startX + 2 * (imgW + gap), // أقصى اليمين
-        startX + 1 * (imgW + gap), // المنتصف
-        startX + 0 * (imgW + gap)  // أقصى اليسار
-      ];
-
-      for (let i = 0; i < MAX_IMAGES; i++) {
-        const xPos = positionsX[i];
-
-        slide.addShape(pptx.ShapeType.roundRect, {
-          x: xPos - 0.06,
-          y: imgY - 0.06,
-          w: imgW + 0.12,
-          h: imgH + 0.12,
-          rectRadius: 0.06,
-          fill: { color: 'FFFFFF' },
-          line: { color: 'CBD5E1', pt: 0.75 }
-        });
-
-        if (imgs[i]) {
-          slide.addImage({
-            data: imgs[i],
-            x: xPos,
-            y: imgY,
-            w: imgW,
-            h: imgH,
-            sizing: { type: 'contain', w: imgW, h: imgH }
-          });
-        } else {
-          slide.addText(`صورة ${i + 1} غير متاحة`, {
-            x: xPos,
-            y: imgY + (imgH / 2) - 0.2,
-            w: imgW,
-            h: 0.4,
-            color: '94A3B8',
-            fontSize: 12,
-            align: 'center',
-            rtlMode: true
-          });
-        }
-      }
-
-      // 5) فوتر صغير أسفل الشريحة يوضح رقمها
-      slide.addText(
-        `شريحة ${idx + 1} من ${clients.length}`,
-        {
-          x: tableX,
-          y: 7.02,
-          w: tableW,
-          h: 0.32,
-          color: '475569',
-          fontSize: 11,
-          align: 'right',
-          rtlMode: true
-        }
-      );
-    });
-
-    const datePart = (clients[0] && clients[0].visitDate) || new Date().toISOString().slice(0, 10);
-    pptx.writeFile({ fileName: `Visits_${datePart}.pptx` });
-  }
-
-  setTodayDate();
-  renderClients();
-</script>
-
-</body>
-</html>
+          { text: 'اسم المشرف', options: { fill: { color: '1E4B7A' }, color: 'FFFFFF', bold: true, align: 'center', valign: 'middle
