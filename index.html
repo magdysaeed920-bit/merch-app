@@ -281,7 +281,15 @@
         </div>
         <div class="field">
           <label for="supervisor">اسم المشرف</label>
-          <input type="text" id="supervisor" placeholder="اسم المشرف" />
+          <select id="supervisor">
+            <option value="" selected disabled>اختر اسم المشرف</option>
+            <option value="علاء الدين محمد عبد الرحيم">علاء الدين محمد عبد الرحيم</option>
+            <option value="محمد البدري عبد الحكيم">محمد البدري عبد الحكيم</option>
+            <option value="مجدي عبد الفتاح سعيد">مجدي عبد الفتاح سعيد</option>
+            <option value="شريف فتحي عبد الحميد">شريف فتحي عبد الحميد</option>
+            <option value="وائل مرعي مراد">وائل مرعي مراد</option>
+            <option value="أحمد يحيى محمد">أحمد يحيى محمد</option>
+          </select>
         </div>
         <div class="field">
           <label for="visitDate">تاريخ اليوم</label>
@@ -491,6 +499,28 @@
       });
     }
 
+    function setSupervisorSelectValue(name) {
+      const select = document.getElementById('supervisor');
+      if (!select) return;
+      const existingCustom = select.querySelector('option[data-custom="true"]');
+      if (existingCustom) existingCustom.remove();
+
+      if (!name) {
+        select.value = '';
+        return;
+      }
+
+      const hasOption = Array.from(select.options).some(opt => opt.value === name);
+      if (!hasOption) {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        opt.dataset.custom = 'true';
+        select.appendChild(opt);
+      }
+      select.value = name;
+    }
+
     window.editClient = function(idx) {
       const c = clients[idx];
       if (!c) return;
@@ -499,7 +529,7 @@
       document.getElementById('internalCode').value = c.internalCode || '';
       document.getElementById('gov').value = c.gov || 'قنا';
       document.getElementById('coordinator').value = c.coordinator || '';
-      document.getElementById('supervisor').value = c.supervisor || '';
+      setSupervisorSelectValue(c.supervisor || '');
       document.getElementById('visitDate').value = c.visitDate || getTodayISO();
       document.getElementById('condition').value = c.condition || 'الشرط الثاني: فلور سمن';
       draftImages = Array.isArray(c.images) ? c.images.slice(0, MAX_IMAGES) : [];
@@ -521,7 +551,7 @@
       document.getElementById('clientName').value = '';
       document.getElementById('internalCode').value = '';
       document.getElementById('coordinator').value = '';
-      document.getElementById('supervisor').value = '';
+      setSupervisorSelectValue('');
       setTodayDate();
       draftImages = [];
       renderDraftPreviews();
@@ -532,7 +562,7 @@
       const internalCode = document.getElementById('internalCode').value.trim();
       const gov = document.getElementById('gov').value;
       const coordinator = document.getElementById('coordinator').value.trim();
-      const supervisor = document.getElementById('supervisor').value.trim();
+      const supervisor = document.getElementById('supervisor').value;
       const visitDate = document.getElementById('visitDate').value || getTodayISO();
       const condition = document.getElementById('condition').value;
 
@@ -632,6 +662,7 @@
         const slide = pptx.addSlide();
         slide.background = { color: COLOR_BG };
 
+        // 1) الهيدر العلوي: اسم العميل في المنتصف فقط (بدون تاريخ) + عنوان المسابقة أقصى اليمين
         slide.addShape(pptx.ShapeType.roundRect, {
           x: marginX,
           y: 0.25,
@@ -642,23 +673,10 @@
           line: { color: COLOR_PRIMARY_DARK, pt: 1 }
         });
 
-        slide.addText(`التاريخ: ${c.visitDate || '-'}`, {
-          x: marginX + 0.25,
-          y: 0.30,
-          w: 3.1,
-          h: 0.70,
-          color: 'FFFFFF',
-          fontFace: 'Arial',
-          fontSize: 13,
-          bold: true,
-          align: 'left',
-          valign: 'middle'
-        });
-
         slide.addText(`اسم العميل: ${c.clientName || '-'}`, {
-          x: marginX + 3.2,
+          x: marginX + 3.0,
           y: 0.30,
-          w: contentW - 6.4,
+          w: contentW - 6.0,
           h: 0.70,
           color: 'FFFFFF',
           fontFace: 'Arial',
@@ -669,9 +687,9 @@
         });
 
         slide.addText('تقرير مسابقة رمضان للمنسقين', {
-          x: marginX + contentW - 3.35,
+          x: marginX + contentW - 3.2,
           y: 0.30,
-          w: 3.1,
+          w: 2.95,
           h: 0.70,
           color: 'FFFFFF',
           fontFace: 'Arial',
