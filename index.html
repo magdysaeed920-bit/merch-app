@@ -426,32 +426,61 @@
       `;
     }).join('');
   }
-function exportPPTX() {
-    if (clients.length === 0) {
+async function loadImageAsDataURL(url) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      return await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(blob);
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  async function exportPPTX() {
+    if (!Array.isArray(clients) || clients.length === 0) {
       alert('لا يوجد عملاء لتصديرهم!');
       return;
     }
 
     const pptx = new PptxGenJS();
     pptx.layout = 'LAYOUT_16x9'; // 13.333 x 7.5 إنش
+    const slideW = 13.333;
+    const slideH = 7.5;
 
-    const marginX = 0.35;
-    const contentW = 12.63; // 0.35 يسار + 12.63 + 0.35 يمين = 13.33
+    const marginX = 0.42;
+    const contentW = slideW - marginX * 2; // 12.493 إنش
+
+    // محاولة تحميل شعار Arma من نفس المستودع (ارفع image_86b629.png باسم arma-logo.png بجانب index.html)
+    const logoDataUrl =
+      (typeof ARMA_LOGO_BASE64 === 'string' && ARMA_LOGO_BASE64.startsWith('data:image'))
+        ? ARMA_LOGO_BASE64
+        : await loadImageAsDataURL('./arma-logo.png');
+
+    const cleanCondition = (cond) => {
+      if (!cond) return 'غير محدد';
+      return String(cond).replace(/^الشرط\s*:\s*/i, '').trim();
+    };
 
     const headerCellStyle = {
-      fill: { color: '1E4B7A' },
+      fill: { color: '007A3D' },
       color: 'FFFFFF',
       bold: true,
       fontFace: 'Arial',
-      fontSize: 12,
+      fontSize: 13,
       align: 'center',
       valign: 'middle',
-      margin: [0.05, 0.05, 0.05, 0.05],
+      margin: [0.04, 0.06, 0.04, 0.06],
       border: [
-        { type: 'solid', pt: 0.75, color: '163A5F' },
-        { type: 'solid', pt: 0.75, color: '163A5F' },
-        { type: 'solid', pt: 0.75, color: '0F172A' },
-        { type: 'solid', pt: 0.75, color: '163A5F' }
+        { type: 'solid', pt: 0.75, color: '005F2F' },
+        { type: 'solid', pt: 0.75, color: '005F2F' },
+        { type: 'solid', pt: 0.75, color: '005F2F' },
+        { type: 'solid', pt: 0.75, color: '005F2F' }
       ]
     };
 
@@ -460,128 +489,186 @@ function exportPPTX() {
       color: '0F172A',
       bold: isBold,
       fontFace: 'Arial',
-      fontSize: 12,
+      fontSize: 13,
       align: 'center',
       valign: 'middle',
-      margin: [0.06, 0.05, 0.06, 0.05],
+      margin: [0.06, 0.06, 0.06, 0.06],
       border: [
-        { type: 'solid', pt: 0.75, color: 'CBD5E1' },
-        { type: 'solid', pt: 0.75, color: 'CBD5E1' },
+        { type: 'solid', pt: 0.75, color: '007A3D' },
+        { type: 'solid', pt: 0.75, color: '007A3D' },
         { type: 'solid', pt: 0.75, color: 'CBD5E1' },
         { type: 'solid', pt: 0.75, color: 'CBD5E1' }
       ]
     });
 
-    clients.forEach((c, idx) => {
+    clients.forEach((c) => {
       const slide = pptx.addSlide();
-      slide.background = { color: 'F1F5F9' };
+      slide.background = { color: 'F4F7F5' };
 
-      // 1) شريط علوي احترافي: اسم العميل يمين + عنوان مسابقة رمضان يسار
-      slide.addShape(pptx.ShapeType.roundRect, {
-        x: marginX,
-        y: 0.24,
-        w: contentW,
-        h: 0.56,
-        rectRadius: 0.08,
-        fill: { color: '0B1526' },
-        line: { color: '0B1526' }
+      // 1) الهيدر العلوي الأخضر + الخط الأحمر الرفيع
+      slide.addShape(pptx.ShapeType.rect, {
+        x: 0,
+        y: 0,
+        w: slideW,
+        h: 1.38,
+        fill: { color: '0B6E3B' },
+        line: { color: '0B6E3B' }
       });
 
-      slide.addText(`العميل: ${c.clientName || '-'}`, {
-        x: marginX + 0.22,
-        y: 0.28,
-        w: contentW * 0.48,
-        h: 0.48,
+      slide.addShape(pptx.ShapeType.rect, {
+        x: 0,
+        y: 1.38,
+        w: slideW,
+        h: 0.11,
+        fill: { color: 'D91E2A' },
+        line: { color: 'D91E2A' }
+      });
+
+      // بطاقة شعار Arma البيضاء على اليسار
+      const logoBoxX = 0.62;
+      const logoBoxY = 0.34;
+      const logoBoxW = 3.25;
+      const logoBoxH = 1.24;
+
+      slide.addShape(pptx.ShapeType.roundRect, {
+        x: logoBoxX,
+        y: logoBoxY,
+        w: logoBoxW,
+        h: logoBoxH,
+        rectRadius: 0.14,
+        fill: { color: 'FFFFFF' },
+        line: { color: 'E2E8F0', pt: 0.75 }
+      });
+
+      if (logoDataUrl) {
+        slide.addImage({
+          data: logoDataUrl,
+          x: logoBoxX + 0.24,
+          y: logoBoxY + 0.20,
+          w: logoBoxW - 0.48,
+          h: logoBoxH - 0.40,
+          sizing: { type: 'contain', w: logoBoxW - 0.48, h: logoBoxH - 0.40 }
+        });
+      } else {
+        // بديل احتياطي: مثلث أحمر + نص Arma الأخضر
+        slide.addShape(pptx.ShapeType.triangle, {
+          x: logoBoxX + 0.24,
+          y: logoBoxY + 0.56,
+          w: 0.42,
+          h: 0.34,
+          rotate: 90,
+          fill: { color: 'D91E2A' },
+          line: { color: 'D91E2A' }
+        });
+        slide.addText('Arma', {
+          x: logoBoxX + 0.68,
+          y: logoBoxY + 0.22,
+          w: logoBoxW - 0.88,
+          h: 0.80,
+          color: '007A3D',
+          fontFace: 'Arial',
+          fontSize: 34,
+          bold: true,
+          align: 'left',
+          valign: 'middle'
+        });
+      }
+
+      // عنوان التقرير على اليمين
+      slide.addText('تقرير متابعة ميدانية', {
+        x: marginX,
+        y: 0.32,
+        w: contentW - 0.15,
+        h: 0.78,
         color: 'FFFFFF',
         fontFace: 'Arial',
-        fontSize: 14,
+        fontSize: 28,
         bold: true,
         align: 'right',
         valign: 'middle'
       });
 
-      slide.addText(`تقرير مسابقة رمضان للمنسقين - ${FIXED_AREA}`, {
-        x: marginX + contentW * 0.48,
-        y: 0.28,
-        w: contentW * 0.50,
-        h: 0.48,
-        color: 'E2E8F0',
-        fontFace: 'Arial',
-        fontSize: 13,
-        bold: true,
-        align: 'left',
-        valign: 'middle'
-      });
-
-      // 2) جدول البيانات (6 أعمدة متساوية من اليسار إلى اليمين بالكامل داخل الشريحة)
-      const colW = contentW / 6; // 2.105 إنش
+      // 2) جدول البيانات (5 أعمدة متساوية من اليسار إلى اليمين داخل حدود الشريحة)
+      const colW = contentW / 5; // 2.4986 إنش
       const tableRows = [
         [
           { text: 'الإنترنال كود', options: headerCellStyle },
           { text: 'المنطقة', options: headerCellStyle },
           { text: 'المحافظة', options: headerCellStyle },
           { text: 'اسم المنسق', options: headerCellStyle },
-          { text: 'اسم المشرف', options: headerCellStyle },
-          { text: 'تاريخ اليوم', options: headerCellStyle }
+          { text: 'اسم المشرف', options: headerCellStyle }
         ],
         [
           { text: String(c.internalCode || '-'), options: makeBodyCellStyle(true) },
-          { text: String(FIXED_AREA), options: makeBodyCellStyle(true) },
+          { text: String(FIXED_AREA || 'Upper Egypt'), options: makeBodyCellStyle(true) },
           { text: String(c.gov || '-'), options: makeBodyCellStyle(false) },
           { text: String(c.coordinator || '-'), options: makeBodyCellStyle(false) },
-          { text: String(c.supervisor || '-'), options: makeBodyCellStyle(false) },
-          { text: String(c.visitDate || '-'), options: makeBodyCellStyle(false) }
+          { text: String(c.supervisor || '-'), options: makeBodyCellStyle(false) }
         ]
       ];
 
       slide.addTable(tableRows, {
         x: marginX,
-        y: 0.96,
+        y: 1.98,
         w: contentW,
-        colW: [colW, colW, colW, colW, colW, colW],
-        rowH: [0.46, 0.54],
+        colW: [colW, colW, colW, colW, colW],
+        rowH: [0.52, 0.56],
         autoPage: false
       });
 
-      // 3) مربع الشرط: العرض 9.65 × الارتفاع 0.56 متمركز
-      const condW = 9.65;
-      const condH = 0.56;
-      const condX = (13.333 - condW) / 2; // 1.84
-      const condY = 2.16;
+      // 3) شريط الشرط الأخضر بعرض الجدول بالكامل
+      const condY = 3.24;
+      const condH = 0.64;
 
       slide.addShape(pptx.ShapeType.roundRect, {
-        x: condX,
+        x: marginX,
         y: condY,
-        w: condW,
+        w: contentW,
         h: condH,
-        rectRadius: 0.08,
-        fill: { color: 'E0F2FE' },
-        line: { color: '0284C7', pt: 1.25 }
+        rectRadius: 0.10,
+        fill: { color: 'FFFFFF' },
+        line: { color: '007A3D', pt: 1.5 }
       });
 
-      slide.addText(`الشرط: ${c.condition || 'غير محدد'}`, {
-        x: condX + 0.15,
+      slide.addText(`الشرط: ${cleanCondition(c.condition)}`, {
+        x: marginX + 0.65,
         y: condY + 0.04,
-        w: condW - 0.3,
+        w: contentW - 0.85,
         h: condH - 0.08,
-        color: '0F172A',
+        color: '1E293B',
         fontFace: 'Arial',
-        fontSize: 15,
+        fontSize: 16,
         bold: true,
-        align: 'center',
+        align: 'right',
         valign: 'middle'
       });
 
-      // 4) 3 صور بحد أقصى (3.48 × 2.82) مرتبة من اليمين إلى اليسار داخل حدود الشريحة
+      // شارة صغيرة على يمين شريط الشرط
+      slide.addShape(pptx.ShapeType.ellipse, {
+        x: marginX + contentW - 0.48,
+        y: condY + 0.16,
+        w: 0.32,
+        h: 0.32,
+        fill: { color: '007A3D' },
+        line: { color: '007A3D' }
+      });
+
+      // 4) 3 صور بحد أقصى في نفس الشريحة (مرتبة من اليمين إلى اليسار)
       const imgs = (c.images || (c.image ? [c.image] : [])).slice(0, MAX_IMAGES);
-      const imgW = 3.48;
-      const imgH = 2.82;
-      const imgY = 3.04;
+      const gap = 0.32;
+      const imgW = (contentW - gap * 2) / 3; // ~3.951 إنش
+      const imgH = 2.52;
+      const imgY = 4.22;
 
       // [0] أقصى اليمين، [1] المنتصف، [2] أقصى اليسار
-      const positionsX = [9.55, 4.92, 0.30];
+      const positionsX = [
+        marginX + 2 * (imgW + gap),
+        marginX + 1 * (imgW + gap),
+        marginX
+      ];
 
-      for (let i = 0; i < MAX_IMAGES; i++) {
+      imgs.forEach((imgData, i) => {
+        if (!imgData) return;
         const xPos = positionsX[i];
 
         slide.addShape(pptx.ShapeType.roundRect, {
@@ -589,88 +676,36 @@ function exportPPTX() {
           y: imgY - 0.06,
           w: imgW + 0.12,
           h: imgH + 0.12,
-          rectRadius: 0.08,
+          rectRadius: 0.10,
           fill: { color: 'FFFFFF' },
-          line: { color: 'CBD5E1', pt: 0.85 }
+          line: { color: '007A3D', pt: 1.0 }
         });
 
-        if (imgs[i]) {
-          slide.addImage({
-            data: imgs[i],
-            x: xPos,
-            y: imgY,
-            w: imgW,
-            h: imgH,
-            sizing: { type: 'contain', w: imgW, h: imgH }
-          });
-        } else {
-          slide.addText(`صورة ${i + 1} غير متاحة`, {
-            x: xPos,
-            y: imgY + imgH / 2 - 0.2,
-            w: imgW,
-            h: 0.4,
-            color: '94A3B8',
-            fontFace: 'Arial',
-            fontSize: 12,
-            align: 'center',
-            valign: 'middle'
-          });
-        }
-
-        // شارة ترقيم الصورة في أعلى يمين إطار كل صورة
-        slide.addShape(pptx.ShapeType.roundRect, {
-          x: xPos + imgW - 0.92,
-          y: imgY + 0.08,
-          w: 0.84,
-          h: 0.32,
-          rectRadius: 0.05,
-          fill: { color: '0F172A' },
-          line: { color: '0F172A' }
+        slide.addImage({
+          data: imgData,
+          x: xPos,
+          y: imgY,
+          w: imgW,
+          h: imgH,
+          sizing: { type: 'contain', w: imgW, h: imgH }
         });
-
-        slide.addText(`صورة ${i + 1}`, {
-          x: xPos + imgW - 0.92,
-          y: imgY + 0.09,
-          w: 0.84,
-          h: 0.30,
-          color: 'FFFFFF',
-          fontFace: 'Arial',
-          fontSize: 10,
-          bold: true,
-          align: 'center',
-          valign: 'middle'
-        });
-      }
-
-      // 5) فوتر سفلي: هوية المسابقة يسار + ترقيم الشريحة يمين
-      slide.addText(`${FIXED_AREA} | تقرير مسابقة رمضان للمنسقين`, {
-        x: marginX,
-        y: 6.96,
-        w: contentW * 0.65,
-        h: 0.32,
-        color: '475569',
-        fontFace: 'Arial',
-        fontSize: 11,
-        align: 'left'
       });
 
-      slide.addText(`شريحة ${idx + 1} من ${clients.length}`, {
-        x: marginX + contentW * 0.65,
-        y: 6.96,
-        w: contentW * 0.35,
-        h: 0.32,
-        color: '475569',
-        fontFace: 'Arial',
-        fontSize: 11,
-        bold: true,
-        align: 'right'
+      // 5) الشريط الأخضر السفلي
+      slide.addShape(pptx.ShapeType.rect, {
+        x: 0,
+        y: slideH - 0.24,
+        w: slideW,
+        h: 0.24,
+        fill: { color: '0B6E3B' },
+        line: { color: '0B6E3B' }
       });
     });
 
-    const datePart = (clients[0] && clients[0].visitDate) || new Date().toISOString().slice(0, 10);
-    pptx.writeFile({ fileName: `Ramadan_Contest_${datePart}.pptx` });
+    const datePart =
+      (clients[0] && clients[0].visitDate) || new Date().toISOString().slice(0, 10);
+    pptx.writeFile({ fileName: `Arma_Field_Report_${datePart}.pptx` });
   }
-
   setTodayDate();
   renderClients();
 </script>
